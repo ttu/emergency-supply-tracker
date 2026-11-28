@@ -244,35 +244,39 @@ describe('useLocalStorageSync', () => {
       );
     });
 
-    it('should call createDefaultAppData when getAppData returns undefined in useEffect', () => {
-      const defaultHousehold = createMockHousehold({
-        adults: 1,
-        children: 0,
-        supplyDurationDays: 3,
-        useFreezer: false,
-      });
+    it('does not write to storage on mount', () => {
+      vi.mocked(localStorage.getAppData).mockReturnValue(createMockAppData());
 
-      const mockDefaultAppData = createMockAppData({
-        household: defaultHousehold,
-      });
+      renderHook(() => useLocalStorageSync('household', createMockHousehold()));
 
-      // Mock getAppData to return undefined (simulating empty localStorage)
+      expect(localStorage.saveAppData).not.toHaveBeenCalled();
+    });
+
+    it('never writes defaults over stored data that failed to load', () => {
       vi.mocked(localStorage.getAppData).mockReturnValue(undefined);
-      vi.mocked(localStorage.createDefaultAppData).mockReturnValue(
-        mockDefaultAppData,
+
+      const { result } = renderHook(() =>
+        useLocalStorageSync('household', createMockHousehold()),
       );
+      act(() => {
+        result.current[1](createMockHousehold({ adults: 5 }));
+      });
 
-      renderHook(() => useLocalStorageSync('household', defaultHousehold));
+      expect(localStorage.saveAppData).not.toHaveBeenCalled();
+    });
 
-      // Verify createDefaultAppData was called in useEffect
-      expect(localStorage.createDefaultAppData).toHaveBeenCalled();
+    it('does not write back a value it just refreshed from storage', () => {
+      vi.mocked(localStorage.getAppData).mockReturnValue(createMockAppData());
+      renderHook(() => useLocalStorageSync('household', createMockHousehold()));
 
-      // Verify saveAppData was called with the default app data
-      expect(localStorage.saveAppData).toHaveBeenCalledWith(
-        expect.objectContaining({
-          household: defaultHousehold,
-        }),
+      vi.mocked(localStorage.getAppData).mockReturnValue(
+        createMockAppData({ household: createMockHousehold({ adults: 9 }) }),
       );
+      act(() => {
+        notifyStorageChange();
+      });
+
+      expect(localStorage.saveAppData).not.toHaveBeenCalled();
     });
 
     it('should support functional state updates', () => {
