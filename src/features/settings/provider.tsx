@@ -27,11 +27,13 @@ export function SettingsProvider({
     return storedSettings;
   });
 
-  // Clear lang param from URL after reading it on initial load
+  // Persist a ?lang= override (the sync hook does not save its initial
+  // value), then clear the param from the URL
   useEffect(() => {
+    if (getLanguageFromUrl()) setSettings((prev) => ({ ...prev }));
     clearLanguageFromUrl();
     // Only run once on mount
-  }, []);
+  }, [setSettings]);
 
   const updateSettings = (updates: Partial<UserSettings>) => {
     setSettings((prev) => ({ ...prev, ...updates }));

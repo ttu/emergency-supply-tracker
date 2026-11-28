@@ -1,10 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import type { AppData } from '@/shared/types';
-import {
-  getAppData,
-  saveAppData,
-  createDefaultAppData,
-} from '@/shared/utils/storage/localStorage';
+import { getAppData, saveAppData } from '@/shared/utils/storage/localStorage';
 
 // Custom event name for localStorage sync notifications
 const STORAGE_SYNC_EVENT = 'app-storage-sync';
@@ -84,10 +80,19 @@ export function useLocalStorageSync<K extends SyncableKey>(
     }
   });
 
+  // The value storage already holds. Mounting and refreshing from storage are
+  // not edits: writing them back would bump lastModified on every page load,
+  // or write defaults over stored data that failed to load.
+  const persistedRef = useRef(state);
+
   // Save to localStorage whenever state changes
   useEffect(() => {
+    if (state === persistedRef.current) return;
+    persistedRef.current = state;
     try {
-      const data = getAppData() || createDefaultAppData();
+      const data = getAppData();
+      // Load failed: never replace the user's stored data with defaults.
+      if (!data) return;
       data[key] = state;
       data.lastModified = new Date().toISOString();
       saveAppData(data);
@@ -109,6 +114,7 @@ export function useLocalStorageSync<K extends SyncableKey>(
             )(data)
           : (data?.[key] ?? defaultValueOrInitializer);
 
+      persistedRef.current = newValue;
       setState(newValue);
     } catch (error) {
       console.error(`Failed to refresh state for key "${key}":`, error);

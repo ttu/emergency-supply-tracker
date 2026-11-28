@@ -127,7 +127,10 @@ describe('useLocalStorageSync behaviors', () => {
         throw new Error('quota exceeded');
       });
 
-      renderHook(() => useLocalStorageSync('items', []));
+      const { result } = renderHook(() => useLocalStorageSync('items', []));
+      act(() => {
+        result.current[1]([]);
+      });
 
       // The save error message must contain the key "items" - kills StringLiteral mutant on L95
       expect(consoleErrorSpy).toHaveBeenCalledWith(
@@ -153,10 +156,13 @@ describe('useLocalStorageSync behaviors', () => {
       });
 
       // The hook should not throw - the catch block handles it
+      const { result } = renderHook(() =>
+        useLocalStorageSync('household', createMockHousehold()),
+      );
       expect(() => {
-        renderHook(() =>
-          useLocalStorageSync('household', createMockHousehold()),
-        );
+        act(() => {
+          result.current[1](createMockHousehold({ adults: 4 }));
+        });
       }).not.toThrow();
 
       // The catch block must actually DO something (call console.error)

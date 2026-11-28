@@ -646,7 +646,11 @@ describe('InventoryProvider', () => {
 
   it('should save to localStorage when items change', async () => {
     const user = userEvent.setup();
-    mockGetAppData.mockReturnValue(null);
+    mockGetAppData.mockReturnValue({
+      items: [],
+      dismissedAlertIds: [],
+      disabledRecommendedItems: [],
+    });
 
     render(
       <NotificationProvider>
